@@ -1,0 +1,188 @@
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+
+# PARTE 1-2: IMPORTAZIONE E ANALISI INIZIALE
+
+vendite = pd.read_csv("vendite.csv")
+
+print("\n1. PRIME 5 RIGHE:")
+print(vendite.head())
+
+print("\n2. DIMENSIONI DEL DATASET:")
+print(f"Shape: {vendite.shape}")
+print(f"Righe: {vendite.shape[0]}, Colonne: {vendite.shape[1]}")
+
+print("\n3. INFORMAZIONI GENERALI:")
+print(vendite.info())
+
+# PARTE 3: ELABORAZIONI CON PANDAS
+
+vendite["Incasso"] = vendite["Quantità"] * vendite["Prezzo_unitario"]
+print("\n1. COLONNA INCASSO AGGIUNTA")
+print(vendite.head())
+
+incasso_totale = vendite["Incasso"].sum()
+print(f"\n2. INCASSO TOTALE: €{incasso_totale:,.2f}")
+
+incasso_medio_negozio = vendite.groupby("Negozio")["Incasso"].mean()
+print("\n3. INCASSO MEDIO PER NEGOZIO:")
+print(incasso_medio_negozio)
+
+top_3_prodotti = vendite.groupby("Prodotto")["Quantità"].sum().sort_values(ascending=False).head(3)
+print("\n4. TOP 3 PRODOTTI PIÙ VENDUTI (per quantità):")
+print(top_3_prodotti)
+
+incasso_medio_gruppo = vendite.groupby(["Negozio", "Prodotto"])["Incasso"].mean()
+print("\n5. INCASSO MEDIO PER NEGOZIO E PRODOTTO:")
+print(incasso_medio_gruppo)
+
+# PARTE 4: USO DI NUMPY
+
+q = vendite["Quantità"].to_numpy()
+
+media = np.mean(q)
+minimo = np.min(q)
+massimo = np.max(q)
+dev_std = np.std(q)
+
+print("\n1. STATISTICHE SULLA QUANTITÀ:")
+print(f"   Media: {media:.2f}")
+print(f"   Minimo: {minimo}")
+print(f"   Massimo: {massimo}")
+print(f"   Deviazione Standard: {dev_std:.2f}")
+
+sopra_media = np.sum(q > media)
+percentuale_sopra_media = (sopra_media / len(q)) * 100
+print(f"\n   Vendite sopra la media: {sopra_media} ({percentuale_sopra_media:.2f}%)")
+
+array_2d = vendite[["Quantità", "Prezzo_unitario"]].to_numpy()
+incasso_numpy = array_2d[:, 0] * array_2d[:, 1]
+
+print("\n2. VERIFICA CALCOLO INCASSO CON NUMPY:")
+print(f"   Array 2D shape: {array_2d.shape}")
+
+differenza = np.abs(incasso_numpy - vendite["Incasso"].to_numpy())
+print(f"   Differenza massima: {np.max(differenza):.10f}")
+print(f"   Calcoli corretti: {np.allclose(incasso_numpy, vendite['Incasso'])}")
+
+# PARTE 5: VISUALIZZAZIONI CON MATPLOTLIB
+
+print("\n1. Grafico a barre: Incasso per Negozio")
+plt.figure(figsize=(10, 6))
+incasso_per_negozio = vendite.groupby("Negozio")["Incasso"].sum()
+incasso_per_negozio.plot(kind="bar", color="steelblue", edgecolor="black")
+plt.title("Incasso Totale per Negozio", fontsize=16, fontweight="bold")
+plt.xlabel("Negozio", fontsize=12)
+plt.ylabel("Incasso (€)", fontsize=12)
+plt.xticks(rotation=45, ha="right")
+plt.grid(axis="y", alpha=0.3)
+plt.tight_layout()
+plt.show()
+
+print("\n2. Grafico a torta: Percentuale Incassi per Prodotto")
+plt.figure(figsize=(10, 8))
+incasso_per_prodotto = vendite.groupby("Prodotto")["Incasso"].sum()
+plt.pie(incasso_per_prodotto, labels=incasso_per_prodotto.index, autopct='%1.1f%%', 
+        startangle=90, colors=plt.cm.Set3.colors)
+plt.title("Percentuale Incassi per Prodotto", fontsize=16, fontweight="bold")
+plt.axis("equal")
+plt.tight_layout()
+plt.show()
+
+if "Data" in vendite.columns:
+    print("\n3. Grafico a linee: Andamento Giornaliero")
+    vendite["Data"] = pd.to_datetime(vendite["Data"])
+    incasso_giornaliero = vendite.groupby("Data")["Incasso"].sum().sort_index()
+    
+    plt.figure(figsize=(12, 6))
+    plt.plot(incasso_giornaliero.index, incasso_giornaliero.values, 
+             marker="o", linewidth=2, markersize=6, color="darkgreen")
+    plt.title("Andamento Giornaliero degli Incassi", fontsize=16, fontweight="bold")
+    plt.xlabel("Data", fontsize=12)
+    plt.ylabel("Incasso (€)", fontsize=12)
+    plt.xticks(rotation=45, ha="right")
+    plt.grid(True, alpha=0.3)
+    plt.tight_layout()
+    plt.show()
+
+# PARTE 6: ANALISI AVANZATA
+
+
+def categorizza_prodotto(prodotto):
+    prodotto_lower = str(prodotto).lower()
+    
+    if "smartphone" in prodotto_lower or "laptop" in prodotto_lower or "tablet" in prodotto_lower:
+        return "Informatica"
+    elif "tv" in prodotto_lower or "televisore" in prodotto_lower:
+        return "Elettrodomestici"
+    elif "cuffie" in prodotto_lower or "auricolare" in prodotto_lower:
+        return "Audio"
+    elif "monitor" in prodotto_lower or "stampante" in prodotto_lower:
+        return "Periferiche"
+    elif "console" in prodotto_lower:
+        return "Gaming"
+    else:
+        return "Altro"
+
+vendite["Categoria"] = vendite["Prodotto"].apply(categorizza_prodotto)
+print("\n1. COLONNA CATEGORIA AGGIUNTA")
+print(vendite[["Prodotto", "Categoria"]].drop_duplicates())
+
+print("\n2. ANALISI PER CATEGORIA:")
+
+incasso_per_categoria = vendite.groupby("Categoria")["Incasso"].sum()
+print("\n   Incasso Totale per Categoria:")
+print(incasso_per_categoria)
+
+quantita_media_categoria = vendite.groupby("Categoria")["Quantità"].mean()
+print("\n   Quantità Media per Categoria:")
+print(quantita_media_categoria)
+
+print("\n3. DataFrame aggiornato con colonna Categoria")
+
+# PARTE 7: ESTENSIONI
+
+print("\n1. Grafico combinato: Incasso e Quantità Media per Categoria")
+fig, ax1 = plt.subplots(figsize=(12, 6))
+
+categorie = incasso_per_categoria.index
+x_pos = np.arange(len(categorie))
+incasso_medio_cat = vendite.groupby("Categoria")["Incasso"].mean()
+
+ax1.bar(x_pos, incasso_medio_cat, color="skyblue", alpha=0.7, 
+        edgecolor="black", label="Incasso Medio")
+ax1.set_xlabel("Categoria", fontsize=12)
+ax1.set_ylabel("Incasso Medio (€)", fontsize=12, color="blue")
+ax1.tick_params(axis="y", labelcolor="blue")
+ax1.set_xticks(x_pos)
+ax1.set_xticklabels(categorie, rotation=45, ha="right")
+
+ax2 = ax1.twinx()
+ax2.plot(x_pos, quantita_media_categoria, color="red", marker="o", 
+         linewidth=2, markersize=8, label="Quantità Media")
+ax2.set_ylabel("Quantità Media", fontsize=12, color="red")
+ax2.tick_params(axis="y", labelcolor="red")
+
+plt.title("Incasso Medio e Quantità Media per Categoria", fontsize=16, fontweight="bold")
+fig.legend(loc="upper right", bbox_to_anchor=(0.9, 0.9))
+plt.tight_layout()
+plt.show()
+
+def top_n_prodotti(n):
+    return vendite.groupby("Prodotto")["Incasso"].sum().sort_values(ascending=False).head(n)
+
+print("\n2. FUNZIONE top_n_prodotti:")
+print("\n   Top 5 prodotti per incasso:")
+print(top_n_prodotti(5))
+
+print("\n   Top 3 prodotti per incasso:")
+print(top_n_prodotti(3))
+
+# RIEPILOGO FINALE
+
+print(f"\nDataset analizzato: {vendite.shape[0]} righe, {vendite.shape[1]} colonne")
+print(f"Incasso totale: €{incasso_totale:,.2f}")
+print(f"Numero di negozi: {vendite['Negozio'].nunique()}")
+print(f"Numero di prodotti: {vendite['Prodotto'].nunique()}")
+print(f"Periodo: {vendite['Data'].min()} - {vendite['Data'].max()}")
